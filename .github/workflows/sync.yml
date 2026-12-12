@@ -1,4 +1,5 @@
-name: Batch Sync Docker Hub → GHCR
+name: Batch Sync Docker Hub to GHCR
+
 on:
   workflow_dispatch:
   schedule:
@@ -17,9 +18,21 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
-          while read -r src tgt; do
-            [ -z "$src" ] && continue
-            echo "===== $src → $tgt ====="
-            crane copy "docker.io/$src" \
-              "ghcr.io/${{ github.repository_owner }}/$tgt"
+          while read -r src; do
+            if [ -z "$src" ]; then continue; fi
+
+            first="${src%%/*}"
+            if [[ "$src" == */* && ( "$first" == *.* || "$first" == *:* ) ]]; then
+              fullsrc="$src"
+            else
+              fullsrc="docker.io/$src"
+            fi
+
+            name="${src#*/}"
+            if [ "$name" = "$src" ]; then name="$src"; fi
+            tgt=$(echo "$name" | tr '[:upper:]' '[:lower:]' | sed 's|/|-|g')
+
+            echo "===== $fullsrc → $tgt ====="
+            crane copy "$fullsrc" "ghcr.io/${{ github.repository_owner }}/$tgt" \
+              || echo "FAILED: $src"
           done < images.txt
