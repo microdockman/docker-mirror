@@ -1,11 +1,11 @@
-archivebox/archivebox:dev
-ghcr.io/analogj/scrutiny:master-omnibus
-ghcr.io/gethomepage/homepage:latest
-jellyfin/jellyfin:latest
-mysql:latest
-netdata/netdata:latest
-owncloud/server:latest
-pihole/pihole:latest
-portainer/portainer-ce:latest
-stashapp/stash:development
-syncthing/syncthing:edge
+archivebox/archivebox:dev archivebox:dev
+ghcr.io/analogj/scrutiny:master-omnibus scrutiny:master-omnibus
+ghcr.io/gethomepage/homepage:latest homepage:latest
+jellyfin/jellyfin:latest jellyfin:latest
+mysql:latest mysql:latest
+netdata/netdata:latest netdata:latest
+owncloud/server:latest server:latest
+pihole/pihole:latest pihole:latest
+portainer/portainer-ce:latest portainer-ce:latest
+stashapp/stash:development stash:development
+syncthing/syncthing:edge syncthing:edge
