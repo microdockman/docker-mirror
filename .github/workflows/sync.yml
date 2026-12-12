@@ -1,0 +1,32 @@
+name: Sync Docker Hub → GHCR
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: '源镜像（不含 docker.io/）'
+        required: true
+        example: 'portainer/portainer-ce'
+      target:
+        description: 'GHCR 下的镜像名'
+        required: true
+        example: 'portainer-ce'
+      tag:
+        description: '标签'
+        required: true
+        default: 'latest'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: imjasonh/setup-crane@v0.6
+      - name: Copy（保留多架构）
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+          crane copy \
+            "docker.io/${{ inputs.source }}:${{ inputs.tag }}" \
+            "ghcr.io/${{ github.repository_owner }}/${{ inputs.target }}:${{ inputs.tag }}"
