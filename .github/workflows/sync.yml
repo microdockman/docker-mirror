@@ -1,19 +1,8 @@
-name: Sync Docker Hub → GHCR
+name: Batch Sync Docker Hub → GHCR
 on:
   workflow_dispatch:
-    inputs:
-      source:
-        description: '源镜像（不含 docker.io/）'
-        required: true
-        example: 'portainer/portainer-ce'
-      target:
-        description: 'GHCR 下的镜像名'
-        required: true
-        example: 'portainer-ce'
-      tag:
-        description: '标签'
-        required: true
-        default: 'latest'
+  schedule:
+    - cron: '17 0,6,12,18 * * *'   # 每 6 小时自动同步一次
 
 jobs:
   sync:
@@ -22,11 +11,15 @@ jobs:
       packages: write
       contents: read
     steps:
+      - uses: actions/checkout@v4
       - uses: imjasonh/setup-crane@v0.6
-      - name: Copy（保留多架构）
+      - name: Sync all images
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
-          crane copy \
-            "docker.io/${{ inputs.source }}:${{ inputs.tag }}" \
-            "ghcr.io/${{ github.repository_owner }}/${{ inputs.target }}:${{ inputs.tag }}"
+          while read -r src tgt; do
+            [ -z "$src" ] && continue
+            echo "===== $src → $tgt ====="
+            crane copy "docker.io/$src" \
+              "ghcr.io/${{ github.repository_owner }}/$tgt"
+          done < images.txt
