@@ -3,7 +3,7 @@ name: Batch Sync Docker Hub to GHCR
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 0,6,12,18 * * *'   # 每 6 小时自动同步一次
+    - cron: '17 0,6,12,18 * * *'
 
 jobs:
   sync:
@@ -18,6 +18,7 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | crane auth login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
+          FAIL=0
           while read -r src; do
             if [ -z "$src" ]; then continue; fi
 
@@ -30,9 +31,20 @@ jobs:
 
             name="${src#*/}"
             if [ "$name" = "$src" ]; then name="$src"; fi
-            tgt=$(echo "$name" | tr '[:upper:]' '[:lower:]' | sed 's|/|-|g')
+            tgt=$(echo "$name" | tr '[:upper:]' '[:lower:]' | sed 's|/|-|g' | tr -d '\r')
 
             echo "===== $fullsrc → $tgt ====="
-            crane copy "$fullsrc" "ghcr.io/${{ github.repository_owner }}/$tgt" \
-              || echo "FAILED: $src"
+            for i in 1 2 3 4 5; do
+              if crane copy "$fullsrc" "ghcr.io/${{ github.repository_owner }}/$tgt"; then
+                echo "OK: $src"
+                break
+              fi
+              echo "重试 $i/5: $src"
+              sleep 20
+              if [ $i -eq 5 ]; then
+                echo "FAILED: $src"
+                FAIL=$((FAIL+1))
+              fi
+            done
           done < images.txt
+          echo "========== 同步完成: 失败 $FAIL =========="
